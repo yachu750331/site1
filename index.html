@@ -74,6 +74,7 @@
   <div class="logo">◆ 大叔美股筆記</div>
   <div class="tabs" id="tabs">
     <button class="tab active" data-tab="market"><span class="ic">📈</span>市場焦點</button>
+    <button class="tab" data-tab="strength"><span class="ic">📊</span>個股強弱</button>
     <button class="tab" data-tab="industry"><span class="ic">🗺️</span>產業地圖</button>
     <button class="tab" data-tab="kol"><span class="ic">📡</span>KOL 動態</button>
   </div>
@@ -90,6 +91,11 @@
   <!-- 市場焦點 -->
   <div class="panel show" id="panel-market">
     <iframe data-src="market/index.html" title="市場焦點"></iframe>
+  </div>
+
+  <!-- 個股強弱 -->
+  <div class="panel" id="panel-strength">
+    <iframe data-src="strength/index.html" title="個股強弱"></iframe>
   </div>
 
   <!-- 產業地圖 -->
@@ -149,7 +155,7 @@ function showTab(id){
   document.querySelectorAll('.panel').forEach(p=>p.classList.remove('show'));
   document.getElementById('panel-'+id).classList.add('show');
   document.getElementById('subnav').classList.toggle('show', id==='industry');
-  if(id==='market') lazyLoad(document.querySelector('#panel-market iframe'));
+  lazyLoad(document.querySelector('#panel-'+id+' iframe[data-src]'));
   if(id==='industry' && !window.__catInit){ selectCat('optical'); window.__catInit=true; }
 }
 tabs.forEach(t=>t.addEventListener('click',()=>showTab(t.dataset.tab)));

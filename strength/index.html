@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>個股強弱趨勢 | 大叔美股筆記</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root{
+    --bg:#070b16; --card:#0d1424; --card2:#111a2e; --border:#1c2740;
+    --text:#e6edf7; --muted:#7c8aa5; --dim:#4a5670;
+    --blue:#3b82f6; --up:#ef4444; --down:#22c55e;
+    --sans:'Noto Sans TC',system-ui,sans-serif; --mono:'JetBrains Mono',monospace;
+  }
+  body{background:var(--bg);color:var(--text);font-family:var(--sans);padding:20px;line-height:1.5;}
+  .wrap{max-width:1280px;margin:0 auto;display:flex;flex-direction:column;gap:16px;}
+  header h1{font-size:20px;font-weight:700;}
+  header .sub{font-family:var(--mono);font-size:12px;color:var(--muted);margin-top:4px;}
+  .warn{font-size:12px;color:#fbbf24;border:1px solid rgba(251,191,36,.35);background:rgba(251,191,36,.06);border-radius:8px;padding:8px 12px;}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:16px;}
+  .card h2{font-size:14px;font-weight:700;margin-bottom:10px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+  .card h2 small{font-size:12px;color:var(--muted);font-weight:400;}
+
+  .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;}
+  .chip{padding:5px 14px;border-radius:20px;border:1px solid var(--border);background:#0f1830;color:var(--muted);
+    font-size:13px;font-weight:500;cursor:pointer;font-family:var(--sans);}
+  .chip:hover{color:var(--text);}
+  .chip.active{background:rgba(59,130,246,.18);border-color:var(--blue);color:#fff;}
+  .toggle{margin-left:auto;font-size:13px;color:var(--muted);display:flex;align-items:center;gap:6px;cursor:pointer;}
+
+  .stages{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;}
+  .stage-tile{background:var(--card2);border:1px solid var(--border);border-radius:10px;padding:10px 12px;cursor:pointer;}
+  .stage-tile.active{border-color:var(--blue);}
+  .stage-tile .n{font-family:var(--mono);font-size:22px;font-weight:700;}
+  .stage-tile .l{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:6px;}
+  .dot{width:8px;height:8px;border-radius:50%;display:inline-block;flex-shrink:0;}
+
+  .rrg-box{position:relative;width:100%;}
+  .rrg-box svg{width:100%;height:auto;display:block;}
+  .rrg-note{font-size:12px;color:var(--dim);margin-top:6px;}
+  .tip{position:absolute;pointer-events:none;background:#0b1120;border:1px solid #2f3f63;border-radius:8px;padding:8px 10px;
+    font-size:12px;font-family:var(--mono);color:var(--text);display:none;white-space:nowrap;z-index:5;}
+
+  .tbl-wrap{overflow-x:auto;}
+  table{width:100%;border-collapse:collapse;font-size:13px;min-width:960px;}
+  th{font-size:12px;font-weight:500;color:var(--muted);text-align:right;padding:8px 8px;border-bottom:1px solid var(--border);white-space:nowrap;user-select:none;}
+  th.l, td.l{text-align:left;}
+  th.sort{cursor:pointer;}
+  th.sort:hover{color:var(--text);}
+  th .arr{color:var(--blue);margin-left:3px;}
+  td{padding:8px 8px;border-bottom:1px solid #141d33;text-align:right;font-family:var(--mono);white-space:nowrap;}
+  tr.hl td{background:rgba(59,130,246,.10);}
+  tr:hover td{background:rgba(255,255,255,.02);}
+  .sym{font-weight:700;font-size:14px;}
+  .nm{font-family:var(--sans);font-size:11px;color:var(--muted);margin-left:6px;}
+  .tag{font-family:var(--sans);font-size:10px;color:var(--muted);border:1px solid var(--border);border-radius:4px;padding:0 5px;margin-left:6px;}
+  .grp{font-family:var(--sans);color:var(--muted);font-size:12px;}
+  .pill{font-family:var(--sans);font-size:12px;padding:2px 9px;border-radius:6px;font-weight:500;}
+  .days{font-size:11px;color:var(--dim);margin-left:6px;}
+  .rs{display:flex;align-items:center;gap:8px;justify-content:flex-end;}
+  .rs .track{width:90px;height:6px;background:#1a2440;border-radius:3px;overflow:hidden;}
+  .rs .fill{height:100%;background:var(--blue);}
+  .rs .v{min-width:22px;font-weight:600;}
+  .rs .c{min-width:34px;font-size:11px;text-align:left;}
+  .up{color:var(--up);} .down{color:var(--down);} .flat{color:var(--muted);}
+  .err{color:var(--dim);font-family:var(--sans);font-size:12px;}
+
+  details{font-size:13px;color:var(--muted);}
+  details summary{cursor:pointer;color:var(--text);font-size:13px;}
+  details ul{margin:8px 0 0 18px;line-height:1.9;}
+  .empty{text-align:center;padding:60px 20px;color:var(--muted);}
+  .empty b{color:var(--text);display:block;font-size:16px;margin-bottom:8px;}
+
+  @media(max-width:720px){
+    body{padding:12px;}
+    .stages{grid-template-columns:repeat(3,minmax(0,1fr));}
+    .toggle{margin-left:0;}
+  }
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+
+<!-- 資料由 tools/strength 的更新工具產生 -->
+<script src="data/latest.js"></script>
+<script>
+// ── 設定：台股習慣，紅色＝強、綠色＝弱 ──
+const STAGES = [
+  { id:'uptrend',   label:'多頭排列', color:'#ef4444' },
+  { id:'basing',    label:'築底轉強', color:'#f59e0b' },
+  { id:'pullback',  label:'回檔整理', color:'#94a3b8' },
+  { id:'weakening', label:'跌破年線', color:'#38bdf8' },
+  { id:'downtrend', label:'空頭排列', color:'#22c55e' },
+];
+const QUADS = {
+  leading:   { label:'領先', color:'#ef4444' },
+  weakening: { label:'轉弱', color:'#f59e0b' },
+  lagging:   { label:'落後', color:'#22c55e' },
+  improving: { label:'改善', color:'#3b82f6' },
+};
+const stageOf = id => STAGES.find(s => s.id === id);
+
+const D = window.STRENGTH_DATA;
+const state = { group:'全部', showBench:false, stage:null, sortKey:'rs_score', sortDir:-1, hl:null };
+
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pct = (v, d=1) => v == null ? '—' : (v > 0 ? '+' : '') + (v*100).toFixed(d) + '%';
+const cls = v => v == null ? 'flat' : v > 0 ? 'up' : v < 0 ? 'down' : 'flat';
+
+function render(){
+  const app = document.getElementById('app');
+  if (!D || !D.stocks) {
+    app.innerHTML = `<div class="card empty"><b>尚無資料</b>請到 tools/strength 雙擊「更新個股強弱.bat」，按「更新資料」後重新整理本頁。</div>`;
+    return;
+  }
+  const groups = ['全部', ...new Set(D.stocks.filter(s => !s.is_benchmark).map(s => s.group).filter(Boolean))];
+  app.innerHTML = `
+    <header>
+      <h1>個股強弱趨勢</h1>
+      <div class="sub">資料日期 ${esc(D.meta.as_of)} 收盤 ｜ 產生於 ${esc(D.meta.generated_at || '—')} ｜ ${esc(D.meta.source || '')}</div>
+    </header>
+    <div class="warn">⚠ 僅依過去股價做規則化整理，不含基本面，不構成投資建議。</div>
+    <div class="bar" id="groups">
+      ${groups.map(g => `<button class="chip ${g===state.group?'active':''}" data-g="${esc(g)}">${esc(g)}</button>`).join('')}
+      <label class="toggle"><input type="checkbox" id="bench" ${state.showBench?'checked':''}> 清單顯示基準 ETF</label>
+    </div>
+    <div class="stages" id="stages"></div>
+    <div class="card">
+      <h2>強弱四象限 <small>橫軸：相對基準強度　縱軸：強度變化速度　虛線：過去 4 週軌跡（每點一週）</small></h2>
+      <div class="rrg-box" id="rrg"></div>
+      <div class="rrg-note">各股與自己的基準比（見清單「基準」欄），基準 ETF 本身不畫。逆時針輪動：改善 → 領先 → 轉弱 → 落後。</div>
+    </div>
+    <div class="card">
+      <h2>強弱清單 <small>點欄位標題排序；點四象限的點會標示對應列</small></h2>
+      <div class="tbl-wrap" id="tbl"></div>
+    </div>
+    <div class="card">
+      <details>
+        <summary>算式與說明</summary>
+        <ul>
+          <li>趨勢階段：多頭排列＝價 &gt; 50 日線 &gt; 200 日線且 200 日線上彎；築底轉強＝價站回 50 日線，但 50 日線仍在 200 日線下（或 200 日線仍下彎）；回檔整理＝跌破 50 日線、守住 200 日線；跌破年線＝跌破 200 日線但 50 日線仍在其上；空頭排列＝價 &lt; 50 日 &lt; 200 日。後面的「N 日」是該階段已持續的交易日數。</li>
+          <li>RS 分數（1–99）：0.4×3 個月 + 0.2×1 個月 + 0.2×6 個月 + 0.2×12 個月報酬，在整份清單（含基準 ETF）中的百分位；▲▼ 是與 5 個交易日前相比的變化。</li>
+          <li>四象限：個股 ÷ 基準 的比值經 10 日 EMA 平滑，除以自身 50 日均值 ×100 為橫軸（&gt;100 比基準強）；橫軸相對 20 個交易日前的變化 ×100 為縱軸（&gt;100 強度在上升）。</li>
+          <li>60 日走勢的灰色虛線是目前的 50 日線位置（在圖的價格範圍內才會顯示）。</li>
+          <li>價格一律用還原收盤價（含除權息、分割調整），漲跌色採台股習慣：紅漲綠跌。</li>
+        </ul>
+      </details>
+    </div>`;
+  document.querySelectorAll('#groups .chip').forEach(b => b.onclick = () => { state.group = b.dataset.g; render(); });
+  document.getElementById('bench').onchange = e => { state.showBench = e.target.checked; drawTable(); };
+  drawStages(); drawRRG(); drawTable();
+}
+
+function inGroup(s){ return state.group === '全部' || s.group === state.group; }
+
+function drawStages(){
+  const pool = D.stocks.filter(s => !s.is_benchmark && !s.error && inGroup(s));
+  document.getElementById('stages').innerHTML = STAGES.map(st => {
+    const n = pool.filter(s => s.stage === st.id).length;
+    return `<div class="stage-tile ${state.stage===st.id?'active':''}" data-st="${st.id}">
+      <div class="l"><span class="dot" style="background:${st.color}"></span>${st.label}</div>
+      <div class="n">${n}</div></div>`;
+  }).join('');
+  document.querySelectorAll('.stage-tile').forEach(t => t.onclick = () => {
+    state.stage = state.stage === t.dataset.st ? null : t.dataset.st;
+    drawStages(); drawTable();
+  });
+}
+
+// ── 四象限 ──
+function drawRRG(){
+  const box = document.getElementById('rrg');
+  const pts = D.stocks.filter(s => !s.is_benchmark && !s.error && inGroup(s) && s.rs_ratio != null && s.rs_mom != null);
+  if (!pts.length) { box.innerHTML = '<div class="empty">此分組沒有可畫的資料</div>'; return; }
+  const all = pts.flatMap(s => (s.trail.length ? s.trail : [s]).map(t => [t.rs_ratio, t.rs_mom]));
+  const span = (vals) => {
+    const lo = Math.min(...vals, 100), hi = Math.max(...vals, 100);
+    const r = Math.max(hi - 100, 100 - lo, 1) * 1.15;   // 以 100 為中心對稱
+    return [100 - r, 100 + r];
+  };
+  const [x0, x1] = span(all.map(a => a[0]));
+  const [y0, y1] = span(all.map(a => a[1]));
+  const W = Math.max(520, Math.round(box.clientWidth || 1000)), H = Math.round(W < 760 ? W * 0.85 : W * 0.52), L = 50, R = 20, T = 20, B = 40;
+  const X = v => L + (v - x0) / (x1 - x0) * (W - L - R);
+  const Y = v => T + (y1 - v) / (y1 - y0) * (H - T - B);
+  const cx = X(100), cy = Y(100);
+
+  const quad = (x, y, w, h, q, ax, ay, anchor) => `
+    <rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${QUADS[q].color}" fill-opacity="0.06"/>
+    <text x="${ax}" y="${ay}" text-anchor="${anchor}" fill="${QUADS[q].color}" font-size="15" font-weight="700" font-family="Noto Sans TC">${QUADS[q].label}</text>`;
+
+  let svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="強弱四象限散布圖">
+    ${quad(cx, T, W-R-cx, cy-T, 'leading', W-R-10, T+22, 'end')}
+    ${quad(L, T, cx-L, cy-T, 'improving', L+10, T+22, 'start')}
+    ${quad(cx, cy, W-R-cx, H-B-cy, 'weakening', W-R-10, H-B-12, 'end')}
+    ${quad(L, cy, cx-L, H-B-cy, 'lagging', L+10, H-B-12, 'start')}
+    <line x1="${cx}" y1="${T}" x2="${cx}" y2="${H-B}" stroke="#2f3f63"/>
+    <line x1="${L}" y1="${cy}" x2="${W-R}" y2="${cy}" stroke="#2f3f63"/>`;
+
+  // 刻度
+  const ticks = (a, b) => { const st = niceStep((b - a) / 6); const out = []; for (let v = Math.ceil(a/st)*st; v <= b; v += st) out.push(+v.toFixed(4)); return out; };
+  ticks(x0, x1).forEach(v => svg += `<text x="${X(v)}" y="${H-B+18}" text-anchor="middle" fill="#4a5670" font-size="11" font-family="JetBrains Mono">${fmtTick(v)}</text>`);
+  ticks(y0, y1).forEach(v => svg += `<text x="${L-8}" y="${Y(v)+4}" text-anchor="end" fill="#4a5670" font-size="11" font-family="JetBrains Mono">${fmtTick(v)}</text>`);
+  svg += `<text x="${W-R}" y="${H-6}" text-anchor="end" fill="#7c8aa5" font-size="12" font-family="Noto Sans TC">相對強度 →</text>`;
+  svg += `<text x="14" y="${(T+H-B)/2}" transform="rotate(-90 14 ${(T+H-B)/2})" text-anchor="middle" fill="#7c8aa5" font-size="12" font-family="Noto Sans TC">強度變化 →</text>`;
+
+  // 軌跡 + 點
+  pts.forEach(s => {
+    const q = QUADS[s.quadrant] || { color:'#94a3b8' };
+    const tr = s.trail.filter(t => t.rs_ratio != null && t.rs_mom != null);
+    const dim = state.hl && state.hl !== s.symbol;
+    const op = dim ? 0.25 : 1;
+    if (tr.length > 1) {
+      svg += `<polyline points="${tr.map(t => X(t.rs_ratio)+','+Y(t.rs_mom)).join(' ')}" fill="none" stroke="${q.color}" stroke-opacity="${0.45*op}" stroke-width="1.5" stroke-dasharray="4 3"/>`;
+      tr.slice(0, -1).forEach(t => svg += `<circle cx="${X(t.rs_ratio)}" cy="${Y(t.rs_mom)}" r="2.5" fill="${q.color}" fill-opacity="${0.5*op}"/>`);
+    }
+    const px = X(s.rs_ratio), py = Y(s.rs_mom);
+    svg += `<g class="pt" data-sym="${esc(s.symbol)}" style="cursor:pointer" opacity="${op}">
+      <circle cx="${px}" cy="${py}" r="${state.hl===s.symbol?9:7}" fill="${q.color}" stroke="#070b16" stroke-width="2"/>
+      <text x="${px+11}" y="${py+4}" fill="#e6edf7" font-size="13" font-weight="600" font-family="JetBrains Mono">${esc(s.symbol)}</text>
+      <circle cx="${px}" cy="${py}" r="16" fill="transparent"/></g>`;
+  });
+  svg += '</svg><div class="tip" id="tip"></div>';
+  box.innerHTML = svg;
+
+  const tip = document.getElementById('tip');
+  box.querySelectorAll('.pt').forEach(g => {
+    const s = D.stocks.find(x => x.symbol === g.dataset.sym);
+    g.onmousemove = e => {
+      const r = box.getBoundingClientRect();
+      tip.style.display = 'block';
+      tip.innerHTML = `<b>${esc(s.symbol)}</b> ${esc(s.name)}<br>${esc(s.quadrant_label||'')}｜vs ${esc(s.benchmark)}<br>強度 ${s.rs_ratio.toFixed(2)}　變化 ${s.rs_mom.toFixed(2)}`;
+      let x = e.clientX - r.left + 14; if (x + 220 > r.width) x -= 240;
+      tip.style.left = x + 'px'; tip.style.top = (e.clientY - r.top + 10) + 'px';
+    };
+    g.onmouseleave = () => tip.style.display = 'none';
+    g.onclick = () => { state.hl = state.hl === s.symbol ? null : s.symbol; drawRRG(); drawTable(true); };
+  });
+}
+function niceStep(raw){ const p = Math.pow(10, Math.floor(Math.log10(raw))); const f = raw / p; return (f < 1.5 ? 1 : f < 3 ? 2 : f < 7 ? 5 : 10) * p; }
+function fmtTick(v){ return Number.isInteger(v) ? v : v.toFixed(1); }
+
+// ── 清單 ──
+const COLS = [
+  { k:'symbol',    t:'代號',    l:true },
+  { k:'group',     t:'群組',    l:true },
+  { k:'stage_ord', t:'趨勢階段', l:true },
+  { k:'rs_score',  t:'RS 分數 · 週變化' },
+  { k:'chg1d',     t:'1 日' },
+  { k:'r1m',       t:'1 個月' },
+  { k:'r3m',       t:'3 個月' },
+  { k:'dist_high', t:'距 52 週高' },
+  { k:'ma50_gap',  t:'距 50 日線' },
+  { k:'benchmark', t:'基準',    l:true },
+  { k:null,        t:'60 日走勢' },
+];
+
+function drawTable(scroll){
+  let rows = D.stocks.filter(s => inGroup(s) || (state.showBench && s.is_benchmark));
+  if (!state.showBench) rows = rows.filter(s => !s.is_benchmark);
+  if (state.stage) rows = rows.filter(s => s.stage === state.stage);
+  rows = rows.map(s => ({ ...s, stage_ord: STAGES.findIndex(x => x.id === s.stage) }));
+  const k = state.sortKey, d = state.sortDir;
+  rows.sort((a, b) => {
+    if (a.error && !b.error) return 1; if (b.error && !a.error) return -1;
+    const va = a[k], vb = b[k];
+    if (va == null && vb == null) return 0; if (va == null) return 1; if (vb == null) return -1;
+    return (typeof va === 'string' ? va.localeCompare(vb) : va - vb) * d;
+  });
+
+  const head = COLS.map(c => c.k
+    ? `<th class="sort ${c.l?'l':''}" data-k="${c.k}">${c.t}${state.sortKey===c.k?`<span class="arr">${state.sortDir<0?'▼':'▲'}</span>`:''}</th>`
+    : `<th>${c.t}</th>`).join('');
+
+  const body = rows.map(s => {
+    const name = `<span class="sym">${esc(s.symbol)}</span><span class="nm">${esc(s.name)}</span>${s.is_benchmark?'<span class="tag">基準</span>':''}`;
+    if (s.error) return `<tr><td class="l">${name}</td><td class="l grp">${esc(s.group)}</td><td class="l err" colspan="9">${esc(s.error)}</td></tr>`;
+    const st = stageOf(s.stage);
+    const pill = st ? `<span class="pill" style="color:${st.color};background:${st.color}22">${st.label}</span><span class="days">${s.stage_days} 日</span>` : '<span class="err">資料不足</span>';
+    const c = s.rs_chg;
+    const chg = c == null ? '' : c > 0 ? `<span class="c up">▲${c}</span>` : c < 0 ? `<span class="c down">▼${-c}</span>` : `<span class="c flat">—</span>`;
+    const rs = s.rs_score == null ? '—' : `<div class="rs"><div class="track"><div class="fill" style="width:${s.rs_score}%"></div></div><span class="v">${s.rs_score}</span>${chg}</div>`;
+    return `<tr class="${state.hl===s.symbol?'hl':''}" id="row-${esc(s.symbol)}">
+      <td class="l">${name}${s.stale?'<span class="tag">資料較舊</span>':''}</td>
+      <td class="l grp">${esc(s.group)}</td>
+      <td class="l">${pill}</td>
+      <td>${rs}</td>
+      <td class="${cls(s.chg1d)}">${pct(s.chg1d, 2)}</td>
+      <td class="${cls(s.r1m)}">${pct(s.r1m)}</td>
+      <td class="${cls(s.r3m)}">${pct(s.r3m)}</td>
+      <td class="flat">${pct(s.dist_high)}</td>
+      <td class="${cls(s.ma50_gap)}">${pct(s.ma50_gap)}</td>
+      <td class="l grp">${esc(s.is_benchmark ? '—' : s.benchmark)}</td>
+      <td>${spark(s.spark, s.ma50)}</td></tr>`;
+  }).join('');
+
+  document.getElementById('tbl').innerHTML = `<table><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>`;
+  document.querySelectorAll('th.sort').forEach(th => th.onclick = () => {
+    const key = th.dataset.k;
+    if (state.sortKey === key) state.sortDir *= -1;
+    else { state.sortKey = key; state.sortDir = ['symbol','group','benchmark','stage_ord'].includes(key) ? 1 : -1; }
+    drawTable();
+  });
+  if (scroll && state.hl) document.getElementById('row-' + state.hl)?.scrollIntoView({ block:'nearest', behavior:'smooth' });
+}
+
+function spark(arr, ma50){
+  const v = (arr || []).filter(x => x != null);
+  if (v.length < 2) return '';
+  const w = 120, h = 30;
+  const lo = Math.min(...v), hi = Math.max(...v), r = hi - lo || 1;
+  const pts = v.map((y, i) => (i*w/(v.length-1)).toFixed(1) + ',' + (h - 2 - (y-lo)/r*(h-4)).toFixed(1)).join(' ');
+  const col = v[v.length-1] >= v[0] ? '#ef4444' : '#22c55e';
+  let ma = '';
+  if (ma50 != null && ma50 >= lo && ma50 <= hi) {
+    const y = (h - 2 - (ma50-lo)/r*(h-4)).toFixed(1);
+    ma = `<line x1="0" y1="${y}" x2="${w}" y2="${y}" stroke="#4a5670" stroke-dasharray="2 3"/>`;
+  }
+  return `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" style="vertical-align:middle">${ma}<polyline points="${pts}" fill="none" stroke="${col}" stroke-width="1.5" stroke-linejoin="round"/></svg>`;
+}
+
+render();
+let _rt; window.addEventListener('resize', () => { clearTimeout(_rt); _rt = setTimeout(() => D && D.stocks && drawRRG(), 150); });
+</script>
+</body>
+</html>

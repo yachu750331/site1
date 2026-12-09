@@ -1,0 +1,22 @@
+﻿symbol,name,group,benchmark,is_benchmark
+SPY,標普 500 ETF,基準,SPY,1
+QQQ,那斯達克 100 ETF,基準,SPY,1
+SOXX,半導體 ETF,基準,SPY,1
+XLU,公用事業 ETF,基準,SPY,1
+IGV,軟體 ETF,基準,SPY,1
+NVDA,NVIDIA,半導體,SOXX,0
+AVGO,Broadcom,半導體,SOXX,0
+AMD,AMD,半導體,SOXX,0
+TSM,台積電 ADR,半導體,SOXX,0
+MU,Micron,記憶體,SOXX,0
+MRVL,Marvell,光通訊,SOXX,0
+LITE,Lumentum,光通訊,SOXX,0
+COHR,Coherent,光通訊,SOXX,0
+CIEN,Ciena,光通訊,SOXX,0
+NBIS,Nebius,NeoCloud,SPY,0
+CRWV,CoreWeave,NeoCloud,SPY,0
+IREN,IREN,NeoCloud,SPY,0
+VST,Vistra,電力能源,XLU,0
+CEG,Constellation,電力能源,XLU,0
+BE,Bloom Energy,電力能源,XLU,0
+CRWD,CrowdStrike,資安,IGV,0
