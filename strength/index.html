@@ -129,7 +129,7 @@ function render(){
     <div class="card">
       <h2>強弱四象限 <small>橫軸：相對基準強度　縱軸：強度變化速度　虛線：過去 4 週軌跡（每點一週）</small></h2>
       <div class="rrg-box" id="rrg"></div>
-      <div class="rrg-note">各股與自己的基準比（見清單「基準」欄），基準 ETF 本身不畫。逆時針輪動：改善 → 領先 → 轉弱 → 落後。</div>
+      <div class="rrg-note">各股與自己的基準比（見清單「基準」欄），基準 ETF 本身不畫。正常輪動是順時針：改善 → 領先 → 轉弱 → 落後 → 改善。大點是最新位置，小點往回各一週。</div>
     </div>
     <div class="card">
       <h2>強弱清單 <small>點欄位標題排序；點四象限的點會標示對應列</small></h2>
@@ -205,7 +205,8 @@ function drawRRG(){
   svg += `<text x="${W-R}" y="${H-6}" text-anchor="end" fill="#7c8aa5" font-size="12" font-family="Noto Sans TC">相對強度 →</text>`;
   svg += `<text x="14" y="${(T+H-B)/2}" transform="rotate(-90 14 ${(T+H-B)/2})" text-anchor="middle" fill="#7c8aa5" font-size="12" font-family="Noto Sans TC">強度變化 →</text>`;
 
-  // 軌跡 + 點
+  // 軌跡（先畫在底層），點與標籤稍後統一擺放
+  const dots = [];
   pts.forEach(s => {
     const q = QUADS[s.quadrant] || { color:'#94a3b8' };
     const tr = s.trail.filter(t => t.rs_ratio != null && t.rs_mom != null);
@@ -215,11 +216,30 @@ function drawRRG(){
       svg += `<polyline points="${tr.map(t => X(t.rs_ratio)+','+Y(t.rs_mom)).join(' ')}" fill="none" stroke="${q.color}" stroke-opacity="${0.45*op}" stroke-width="1.5" stroke-dasharray="4 3"/>`;
       tr.slice(0, -1).forEach(t => svg += `<circle cx="${X(t.rs_ratio)}" cy="${Y(t.rs_mom)}" r="2.5" fill="${q.color}" fill-opacity="${0.5*op}"/>`);
     }
-    const px = X(s.rs_ratio), py = Y(s.rs_mom);
-    svg += `<g class="pt" data-sym="${esc(s.symbol)}" style="cursor:pointer" opacity="${op}">
-      <circle cx="${px}" cy="${py}" r="${state.hl===s.symbol?9:7}" fill="${q.color}" stroke="#070b16" stroke-width="2"/>
-      <text x="${px+11}" y="${py+4}" fill="#e6edf7" font-size="13" font-weight="600" font-family="JetBrains Mono">${esc(s.symbol)}</text>
-      <circle cx="${px}" cy="${py}" r="16" fill="transparent"/></g>`;
+    dots.push({ s, q, op, px: X(s.rs_ratio), py: Y(s.rs_mom) });
+  });
+
+  // 點與標籤：標籤依序試右、左、上、下，避開已放的標籤與點
+  const boxes = dots.map(d => ({ x: d.px - 8, y: d.py - 8, w: 16, h: 16 }));
+  const hit = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+  dots.forEach((d, i) => {
+    const w = d.s.symbol.length * 8.2 + 2, h = 14;
+    const cands = [
+      { x: d.px + 11,     y: d.py - 7,  anchor: 'start' },
+      { x: d.px - 11 - w, y: d.py - 7,  anchor: 'end' },
+      { x: d.px - w / 2,  y: d.py - 24, anchor: 'middle' },
+      { x: d.px - w / 2,  y: d.py + 10, anchor: 'middle' },
+      { x: d.px + 11,     y: d.py - 20, anchor: 'start' },
+      { x: d.px + 11,     y: d.py + 6,  anchor: 'start' },
+    ];
+    const others = boxes.filter((_, j) => j !== i);
+    const pick = cands.find(c => !others.some(b => hit({ x: c.x, y: c.y, w, h }, b))) || cands[0];
+    boxes.push({ x: pick.x, y: pick.y, w, h });
+    const tx = pick.anchor === 'start' ? pick.x : pick.anchor === 'end' ? pick.x + w : pick.x + w / 2;
+    svg += `<g class="pt" data-sym="${esc(d.s.symbol)}" style="cursor:pointer" opacity="${d.op}">
+      <circle cx="${d.px}" cy="${d.py}" r="${state.hl===d.s.symbol?9:7}" fill="${d.q.color}" stroke="#070b16" stroke-width="2"/>
+      <text x="${tx}" y="${pick.y + 11}" text-anchor="${pick.anchor}" fill="#e6edf7" font-size="13" font-weight="600" font-family="JetBrains Mono">${esc(d.s.symbol)}</text>
+      <circle cx="${d.px}" cy="${d.py}" r="16" fill="transparent"/></g>`;
   });
   svg += '</svg><div class="tip" id="tip"></div>';
   box.innerHTML = svg;
